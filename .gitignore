@@ -22,3 +22,6 @@ secrets/
 
 # Built documentation
 /site/
+
+# Local Python helper caches
+__pycache__/

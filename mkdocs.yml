@@ -61,6 +61,7 @@ nav:
       - Research: research.md
       - "Strategy: momentum rotation": strategies/rotation.md
   - Run it:
+      - NSE research data: runbook/nse.md
       - Local setup: runbook/local-setup.md
       - Dhan login: runbook/dhan-token.md
   - Roadmap: roadmap.md

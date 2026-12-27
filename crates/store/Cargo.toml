@@ -7,6 +7,7 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+nse.workspace = true
 chrono.workspace = true
 questdb-rs.workspace = true
 thiserror.workspace = true

@@ -11,8 +11,67 @@ use crate::query::QueryClient;
 use crate::{Result, StoreError};
 
 /// `(table, [(column, QuestDB type as reported by table_columns())])`.
-pub const TABLES: &[(&str, &[(&str, &str)])] =
-    &[("bars_1m", BAR_COLUMNS), ("bars_daily", BAR_COLUMNS)];
+pub const TABLES: &[(&str, &[(&str, &str)])] = &[
+    ("bars_1m", BAR_COLUMNS),
+    ("bars_daily", BAR_COLUMNS),
+    (
+        "exchange_financial_fact",
+        &[
+            ("ts", "TIMESTAMP"),
+            ("exchange", "SYMBOL"),
+            ("filing_id", "VARCHAR"),
+            ("isin", "SYMBOL"),
+            ("symbol", "SYMBOL"),
+            ("scope", "SYMBOL"),
+            ("period_start", "TIMESTAMP"),
+            ("period_end", "TIMESTAMP"),
+            ("metric", "SYMBOL"),
+            ("unit", "SYMBOL"),
+            ("amount", "DOUBLE"),
+        ],
+    ),
+    (
+        "nse_delivery",
+        &[
+            ("ts", "TIMESTAMP"),
+            ("symbol", "SYMBOL"),
+            ("series", "SYMBOL"),
+            ("traded_qty", "LONG"),
+            ("delivered_qty", "LONG"),
+            ("delivery_pct", "DOUBLE"),
+        ],
+    ),
+    (
+        "nse_index_close",
+        &[
+            ("ts", "TIMESTAMP"),
+            ("index_name", "SYMBOL"),
+            ("close", "DOUBLE"),
+        ],
+    ),
+    (
+        "nse_industry_snapshot",
+        &[
+            ("ts", "TIMESTAMP"),
+            ("isin", "SYMBOL"),
+            ("symbol", "SYMBOL"),
+            ("industry", "SYMBOL"),
+            ("series", "SYMBOL"),
+        ],
+    ),
+    (
+        "nse_action_notice",
+        &[
+            ("ts", "TIMESTAMP"),
+            ("symbol", "SYMBOL"),
+            ("series", "SYMBOL"),
+            ("source_line", "INT"),
+            ("purpose", "VARCHAR"),
+            ("ex_date", "TIMESTAMP"),
+            ("record_date", "TIMESTAMP"),
+        ],
+    ),
+];
 
 const BAR_COLUMNS: &[(&str, &str)] = &[
     ("ts", "TIMESTAMP"),

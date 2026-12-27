@@ -28,6 +28,7 @@ path = "src/bin/rotation_study.rs"
 
 [dependencies]
 chrono.workspace = true
+nse.workspace = true
 clap.workspace = true
 dhan.workspace = true
 reqwest.workspace = true

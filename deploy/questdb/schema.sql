@@ -42,3 +42,60 @@ CREATE TABLE IF NOT EXISTS bars_daily (
   source SYMBOL
 ) TIMESTAMP(ts) PARTITION BY YEAR WAL
 DEDUP UPSERT KEYS(ts, segment, security_id);
+
+-- NSE dated reports. ts is the report date at IST midnight, not the release time.
+-- Use from the next trading session. Notices are snapshots, not adjustment factors.
+CREATE TABLE IF NOT EXISTS nse_delivery (
+  ts TIMESTAMP,
+  symbol SYMBOL,
+  series SYMBOL,
+  traded_qty LONG,
+  delivered_qty LONG,
+  delivery_pct DOUBLE
+) TIMESTAMP(ts) PARTITION BY YEAR WAL
+DEDUP UPSERT KEYS(ts, symbol, series);
+
+CREATE TABLE IF NOT EXISTS nse_index_close (
+  ts TIMESTAMP,
+  index_name SYMBOL,
+  close DOUBLE
+) TIMESTAMP(ts) PARTITION BY YEAR WAL
+DEDUP UPSERT KEYS(ts, index_name);
+
+CREATE TABLE IF NOT EXISTS nse_industry_snapshot (
+  ts TIMESTAMP,
+  isin SYMBOL,
+  symbol SYMBOL,
+  industry SYMBOL
+) TIMESTAMP(ts) PARTITION BY YEAR WAL
+DEDUP UPSERT KEYS(ts, isin);
+
+CREATE TABLE IF NOT EXISTS nse_action_notice (
+  ts TIMESTAMP,
+  symbol SYMBOL,
+  series SYMBOL,
+  source_line INT,
+  purpose VARCHAR,
+  ex_date TIMESTAMP,
+  record_date TIMESTAMP
+) TIMESTAMP(ts) PARTITION BY YEAR WAL
+DEDUP UPSERT KEYS(ts, source_line);
+
+-- XBRL facts use actual dissemination time for ts. Preserve restatements by filing hash.
+CREATE TABLE IF NOT EXISTS exchange_financial_fact (
+  ts TIMESTAMP,
+  exchange SYMBOL,
+  filing_id VARCHAR,
+  isin SYMBOL,
+  symbol SYMBOL,
+  scope SYMBOL,
+  period_start TIMESTAMP,
+  period_end TIMESTAMP,
+  metric SYMBOL,
+  unit SYMBOL,
+  amount DOUBLE
+) TIMESTAMP(ts) PARTITION BY YEAR WAL
+DEDUP UPSERT KEYS(ts, exchange, filing_id, isin, scope, period_start, period_end, metric);
+
+-- Retain original series so research can exclude REITs and other non-company rows.
+ALTER TABLE nse_industry_snapshot ADD COLUMN IF NOT EXISTS series SYMBOL;

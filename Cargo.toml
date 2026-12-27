@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/dhan", "crates/rotation", "crates/store", "apps/tools"]
+members = ["crates/nse", "crates/dhan", "crates/rotation", "crates/store", "apps/tools"]
 
 [workspace.package]
 edition = "2024"
@@ -9,6 +9,7 @@ publish = false
 
 [workspace.dependencies]
 # Our crates.
+nse = { path = "crates/nse" }
 dhan = { path = "crates/dhan" }
 rotation = { path = "crates/rotation" }
 store = { path = "crates/store" }
