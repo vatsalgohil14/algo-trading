@@ -28,15 +28,20 @@ path = "src/bin/rotation_study.rs"
 
 [dependencies]
 chrono.workspace = true
+csv.workspace = true
+roxmltree.workspace = true
+serde.workspace = true
 nse.workspace = true
 clap.workspace = true
 dhan.workspace = true
 reqwest.workspace = true
+rand.workspace = true
 rotation.workspace = true
 serde_json.workspace = true
 rust_decimal.workspace = true
 tokio.workspace = true
 store.workspace = true
+zip.workspace = true
 
 [lints]
 workspace = true

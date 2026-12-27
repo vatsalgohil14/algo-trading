@@ -1,5 +1,7 @@
 //! Helpers shared by the tools.
 
+pub mod nse;
+
 /// Daily bars from QuestDB `bars_daily`.
 pub mod daily {
     use chrono::NaiveDate;

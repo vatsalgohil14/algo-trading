@@ -1,6 +1,6 @@
 # NSE research data from 2015
 
-Use the existing local QuestDB configured by `scripts/questdb.sh`. The importer has no broker dependency, places no orders and leaves both price tables unchanged. Run from the repository root with Python 3.9+ and the workspace Rust toolchain.
+Use the existing local QuestDB configured by `scripts/questdb.sh`. The importer has no broker dependency, places no orders and leaves both price tables unchanged. Run from the repository root with the workspace Rust toolchain.
 
 ## Updating a date range
 
@@ -36,21 +36,14 @@ LATEST ON ts PARTITION BY isin;
 
 The XML parser supports selected undimensioned Ind AS fields only. It keeps separate quarter, cumulative and instant periods. Bank, insurance, non-Ind AS and missing filing formats need a separate mapping. XML IDs, unit checks and explicit reporting periods matter. Dates inside the statement cannot establish public availability.
 
-Preview an XML instance without writing anything.
+Create a UTF-8 manifest with headers `file,symbol,isin,exchange,published_at`. Give the path to the XML below the manifest directory, the exact exchange symbol and ISIN, NSE or BSE, and the verified dissemination timestamp in ISO 8601 with its UTC offset. Preserve the source file.
 
 ```bash
-python3 scripts/nse_financials.py --preview data/filings/report.xml
+cargo run --release --locked -p tools --bin nse-results -- --manifest data/filings/manifest.csv
+cargo run --release --locked -p tools --bin nse-results -- --manifest data/filings/manifest.csv --write
 ```
 
-For import use a UTF-8 manifest with headers `file,symbol,isin,exchange,published_at`. Give the path to the XML below the manifest directory, the exact exchange symbol and ISIN, NSE or BSE, and a verified dissemination timestamp in ISO 8601 with its UTC offset. Do not substitute the quarter end, board meeting or a filename timestamp. Preserve source XML. Input files outside the manifest tree are rejected.
-
-```bash
-python3 scripts/nse_financials.py --manifest data/filings/manifest.csv
-cargo run --release --locked -p tools --bin nse-import -- --write > data/nse/manifest.csv
-python3 scripts/nse_audit.py data/nse/manifest.csv
-```
-
-For a partial import, pass the same start and end to the audit. Compare the gap log as well. The row audit alone cannot detect sessions absent from every source.
+The first command previews extracted facts. Load only directories of verified data. The daily market-report audit uses the same start and end dates as its import. Review the coverage and gap files together, as the audit cannot identify a session absent from every source.
 
 ## Sources and limitations
 
@@ -66,6 +59,48 @@ Offline checks:
 
 ```bash
 cargo test --locked --workspace
-python3 scripts/test_nse.py
 cargo clippy --locked --workspace --all-targets -- -D warnings
 ```
+
+## Official NSE results feed
+
+The [NSE RSS directory](https://www.nseindia.in/static/rss-feed) links directly to the Integrated Filing Financials feed. The collector saves the original feed and linked XBRL under `data/filings/nse`. The RSS publication time is interpreted in IST, and company identifiers come from the XBRL or the corresponding NSE legacy result record. Unsupported filings remain in the raw archive with an error in the collector output.
+
+Run a single pass, or keep a watcher in the foreground, from the repository root.
+
+```bash
+cargo build --release --locked -p tools --bin nse-results
+scripts/questdb.sh start
+target/release/nse-results --write
+target/release/nse-results --watch --write
+```
+
+The watcher honors the feed's refresh interval, waits at least two seconds between new documents, and stops on HTTP 403 or 429. Keep its terminal running to continue monitoring. The RSS feed contains recent entries.
+
+To reproduce the January 2015 NSE pilot:
+
+```bash
+target/release/nse-results --legacy-symbol RELIANCE --start 2015-01-01 --end 2015-01-31 --write
+```
+
+Legacy NSE export records can link to older HTML statements. For supported nonbank, noncumulative quarterly reports the collector verifies the statement's symbol, scope and period against the NSE listing, converts scaled rupee values, and uses separate `Legacy*` metric names where definitions differ. Report formats without a validated mapping are reported in the collector output. Historical coverage beyond these requests requires publication metadata and original attachments.
+
+```sql
+SELECT symbol, scope, period_start, period_end, metric, unit, amount, ts
+FROM exchange_financial_fact
+WHERE metric IN ('RevenueFromOperations', 'ProfitLossForPeriod', 'LegacyIncomeFromOperationsNet')
+ORDER BY ts DESC LIMIT 20;
+```
+
+## Plan a Nifty 500 backfill
+
+```bash
+cargo run --release --locked -p tools --bin nse-data -- plan --start 2020-01-01
+cargo run --release --locked -p tools --bin nse-data -- plan --start 2022-01-01
+```
+
+The planner saves a dated [Nifty 500 constituent list](https://www.niftyindices.com/indices/equity/broad-based-indices/nifty-500) and matches ISINs against the [NSE equity listing file](https://archives.nseindia.com/content/equities/EQUITY_L.csv). It reports the number of completed calendar quarters ending on or after each known listing date. An unmatched listing date is counted over the full selected range. The estimate uses today's cohort and assumes calendar-aligned results. It cannot model historical membership, changes in ISIN, unusual accounting periods, or coverage gaps in an exchange archive.
+
+A quarter is counted as already covered if QuestDB has at least one quarterly NSE revenue or profit fact for the same ISIN and period end. This is a planning signal. Verify reporting scope, available metrics, and the original dissemination timestamp before research. The planner downloads the reference lists and reads QuestDB. It makes no requests for historical filings.
+
+NSE lists a paid [Corporate Data SFTP product](https://www.nseindia.in/static/market-data/corporate-data-subscription) for daily distribution. Confirm historical availability, file formats and usage rights with NSE Data & Analytics before scheduling a bulk transfer. The public RSS feed continues to supply recent filings.

@@ -1,5 +1,6 @@
 //! Offline NSE report readers. Each file is validated before any row is published.
 pub mod bhav;
+pub mod financials;
 use chrono::NaiveDate;
 use csv::{ReaderBuilder, StringRecord, Trim};
 use std::collections::HashSet;
@@ -146,6 +147,19 @@ pub fn delivery(day: NaiveDate, input: &[u8]) -> Result<Vec<Row>, Error> {
     Ok(rows)
 }
 
+/// Three date labels are month-first, verified against independent PR/PD reports.
+pub fn index_date_format(date: NaiveDate) -> &'static str {
+    use chrono::Datelike;
+    if matches!(
+        (date.year(), date.month(), date.day()),
+        (2023, 4, 6 | 10 | 11)
+    ) {
+        "%m-%d-%Y"
+    } else {
+        "%d-%m-%Y"
+    }
+}
+
 pub fn report(kind: &str, day: NaiveDate, input: &[u8]) -> Result<Vec<Row>, Error> {
     if kind == "delivery" {
         return delivery(day, input);
@@ -206,11 +220,7 @@ pub fn report(kind: &str, day: NaiveDate, input: &[u8]) -> Result<Vec<Row>, Erro
                     "india vix" => "INDIA VIX",
                     _ => continue,
                 };
-                // Only these three archives use month-first dates, verified against PR/PD.
-                let fmt = match day.to_string().as_str() {
-                    "2023-04-06" | "2023-04-10" | "2023-04-11" => "%m-%d-%Y",
-                    _ => "%d-%m-%Y",
-                };
+                let fmt = index_date_format(day);
                 if NaiveDate::parse_from_str(field(&r, col("Index Date")?)?, fmt)? != day {
                     return Err("index date mismatch".into());
                 }

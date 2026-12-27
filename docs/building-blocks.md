@@ -29,4 +29,4 @@ flowchart LR
 | `rotation-study` | The backtests behind the strategy: comparisons, stability, exits, capacity |
 | `scripts/rotation_daily.sh` | Evening job: `dhan-daily` for the last 10 days, then `rotation-paper run` |
 | `scripts/questdb.sh` | Starts, stops and sets up QuestDB |
-| `scripts/questdb_mcp.py` | Lets Claude query QuestDB |
+| `questdb-mcp` | Rust stdio bridge for QuestDB |
